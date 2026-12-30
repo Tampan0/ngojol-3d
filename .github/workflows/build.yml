@@ -17,12 +17,9 @@ jobs:
           java-version: '17'
           distribution: 'temurin'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Build & Sign APK
         run: |
-          SDK_DIR="$ANDROID_HOME"
+          SDK_DIR="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
           BUILD_TOOLS=$(ls -d "$SDK_DIR/build-tools/"* | sort -V | tail -n 1)
           PLATFORM=$(ls -d "$SDK_DIR/platforms/android-"* | sort -V | tail -n 1)/android.jar
 
