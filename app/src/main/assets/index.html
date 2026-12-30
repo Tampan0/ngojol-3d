@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Ngojol 3D Open World</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #050508; font-family: sans-serif; color: #fff; }
+  canvas#game { display: block; width: 100%; height: 100%; }
+  .hud-top { position: fixed; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
+  .stats-box { background: rgba(10,12,18,0.85); border: 1px solid rgba(0,230,118,0.4); border-radius: 12px; padding: 8px 14px; display: flex; gap: 14px; align-items: center; pointer-events: auto; }
+  .stat-item { display: flex; flex-direction: column; }
+  .stat-label { font-size: 10px; color: #9aa4b2; text-transform: uppercase; }
+  .stat-val { font-size: 15px; font-weight: 800; color: #00e676; }
+  .stat-val.motor { color: #38bdf8; }
+  .btn-hud { background: #00c853; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 700; font-size: 12px; }
+  .minimap-wrap { pointer-events: auto; position: relative; width: 122px; height: 122px; border-radius: 50%; border: 3px solid #00e676; background: #0b0f17; overflow: hidden; }
+  #minimap { width: 100%; height: 100%; display: block; }
+  .map-tag { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); font-size: 9px; background: rgba(0,0,0,0.75); padding: 1px 6px; border-radius: 6px; }
+  .speedo { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(8,10,15,0.85); border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 6px 18px; text-align: center; pointer-events: none; z-index: 10; }
+  .speed-num { font-size: 24px; font-weight: 900; line-height: 1; }
+  .speed-unit { font-size: 10px; color: #00e676; font-weight: 700; }
+  .controls-left, .controls-right { position: fixed; bottom: 18px; display: flex; gap: 12px; z-index: 15; }
+  .controls-left { left: 18px; }
+  .controls-right { right: 18px; }
+  .ctrl-btn { width: 66px; height: 66px; border-radius: 18px; background: rgba(15,20,30,0.75); border: 2px solid rgba(255,255,255,0.25); color: #fff; font-size: 20px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
+  .ctrl-btn span { font-size: 10px; margin-top: 2px; }
+  .ctrl-btn.active { background: rgba(0,230,118,0.35); border-color: #00e676; }
+  .ctrl-btn.brake.active { background: rgba(239,68,68,0.4); border-color: #ef4444; }
+  .ctrl-btn.gas { height: 80px; border-color: rgba(0,230,118,0.5); }
+  .modal { display: none; position: fixed; inset: 0; background: rgba(4,6,10,0.92); z-index: 30; align-items: center; justify-content: center; padding: 16px; }
+  .modal.open { display: flex; }
+  .modal-card { background: #0f141f; border: 1px solid #1e293b; border-radius: 16px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; padding: 16px; }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .modal-title { font-size: 17px; font-weight: 800; color: #00e676; }
+  .close-btn { background: #ef4444; border: none; color: #fff; border-radius: 8px; padding: 5px 11px; font-weight: 700; }
+  #fullmap-canvas { width: 100%; height: 240px; background: #090d14; border-radius: 12px; border: 1px solid #334155; display: block; }
+  .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; color: #cbd5e1; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
+  .garage-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+  .bike-card { background: #161e2e; border: 1px solid #28354d; border-radius: 10px; padding: 10px; text-align: center; }
+  .bike-card.owned { border-color: #38bdf8; }
+  .bike-card.equipped { border-color: #00e676; background: #102a22; }
+  .bike-name { font-size: 12px; font-weight: 800; margin-bottom: 4px; }
+  .bike-spec { font-size: 10px; color: #94a3b8; margin-bottom: 8px; }
+  .upg-row { display: flex; justify-content: space-between; align-items: center; background: #161e2e; padding: 8px 12px; border-radius: 10px; margin-bottom: 6px; font-size: 12px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud-top">
+  <div class="stats-box">
+    <div class="stat-item"><span class="stat-label">Saldo Ojol</span><span class="stat-val" id="ui-money">Rp 50.000</span></div>
+    <div class="stat-item"><span class="stat-label">Motor Aktif</span><span class="stat-val motor" id="ui-bike">Matic Standar</span></div>
+    <button class="btn-hud" onclick="openModal('garage-modal')">GARASI 3D</button>
+  </div>
+  <div class="minimap-wrap" onclick="openModal('map-modal')"><canvas id="minimap" width="140" height="140"></canvas><div class="map-tag">PETA</div></div>
+</div>
+<div class="speedo"><div class="speed-num" id="ui-speed">0</div><div class="speed-unit">KM/JAM</div></div>
+<div class="controls-left"><div class="ctrl-btn" id="btn-left">&#9664;<span>KIRI</span></div><div class="ctrl-btn" id="btn-right">&#9654;<span>KANAN</span></div></div>
+<div class="controls-right"><div class="ctrl-btn brake" id="btn-brake">REM<span>TURUN</span></div><div class="ctrl-btn gas" id="btn-gas">GAS<span>MAJU</span></div></div>
+
+<div class="modal" id="map-modal">
+  <div class="modal-card">
+    <div class="modal-head"><span class="modal-title">Peta Kota Open World</span><button class="close-btn" onclick="closeModal('map-modal')">TUTUP</button></div>
+    <canvas id="fullmap-canvas" width="520" height="240"></canvas>
+    <div class="legend">
+      <span><i class="dot" style="background:#00e676"></i>Kamu</span>
+      <span><i class="dot" style="background:#38bdf8"></i>Dealer & Bengkel</span>
+      <span><i class="dot" style="background:#facc15"></i>Pangkalan</span>
+      <span><i class="dot" style="background:#ef4444"></i>Lalu Lintas</span>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="garage-modal">
+  <div class="modal-card">
+    <div class="modal-head"><span class="modal-title">Dealer & Bengkel Motor</span><button class="close-btn" onclick="closeModal('garage-modal')">TUTUP</button></div>
+    <div class="garage-grid" id="bike-list"></div>
+    <div class="upg-row"><div><b>Upgrade Mesin</b><br><small id="lvl-engine">Level 1 / 5</small></div><button class="btn-hud" id="btn-upg-engine" onclick="upgradePart('engine')">Rp 25.000</button></div>
+    <div class="upg-row"><div><b>Upgrade Handling</b><br><small id="lvl-handling">Level 1 / 5</small></div><button class="btn-hud" id="btn-upg-handling" onclick="upgradePart('handling')">Rp 20.000</button></div>
+  </div>
+</div>
+
+<script src="js/three.min.js"></script>
+<script>
+const BIKES = [
+  { id: 0, name: 'Matic Standar', price: 0, maxSpd: 95, accel: 26, turn: 2.3, color: 0x00c853, bodyType: 'matic' },
+  { id: 1, name: 'Matic Bongsor', price: 120000, maxSpd: 125, accel: 33, turn: 2.5, color: 0x1e293b, bodyType: 'maxi' },
+  { id: 2, name: 'Sport Naked 250', price: 300000, maxSpd: 160, accel: 44, turn: 2.8, color: 0xdc2626, bodyType: 'sport' }
+];
+let state = JSON.parse(localStorage.getItem('ngojol3d_save')) || { money: 50000, ownedBikes: [0], activeBike: 0, engineLvl: 1, handlingLvl: 1 };
+function saveState() { localStorage.setItem('ngojol3d_save', JSON.stringify(state)); }
+
+const GRID_COUNT = 6, BLOCK_SIZE = 70, ROAD_WIDTH = 16, HALF_WORLD = (GRID_COUNT * BLOCK_SIZE) / 2;
+const LANDMARKS = [
+  { name: 'Dealer & Bengkel', x: -BLOCK_SIZE, z: -BLOCK_SIZE, color: '#38bdf8' },
+  { name: 'Pangkalan Sudirman', x: BLOCK_SIZE, z: 0, color: '#facc15' },
+  { name: 'Pasar & Ruko', x: 0, z: BLOCK_SIZE * 2, color: '#fb923c' }
+];
+
+const canvas = document.getElementById('game');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x1a1625);
+scene.fog = new THREE.FogExp2(0x1a1625, 0.0042);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 360);
+
+scene.add(new THREE.HemisphereLight(0xffb482, 0x1e293b, 0.9));
+const sunLight = new THREE.DirectionalLight(0xff9e5e, 1.8);
+sunLight.position.set(120, 160, 90);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(1024, 1024);
+const d = 140;
+sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
+sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
+scene.add(sunLight); scene.add(sunLight.target);
+function buildCity() {
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.9 }));
+  ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x14171f, roughness: 0.45, metalness: 0.15 });
+  const lineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 });
+  const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffedd5 });
+
+  for (let i = -GRID_COUNT / 2; i <= GRID_COUNT / 2; i++) {
+    const pos = i * BLOCK_SIZE;
+    const roadX = new THREE.Mesh(new THREE.PlaneGeometry(GRID_COUNT * BLOCK_SIZE + ROAD_WIDTH, ROAD_WIDTH), roadMat);
+    roadX.rotation.x = -Math.PI / 2; roadX.position.set(0, 0.03, pos); roadX.receiveShadow = true; scene.add(roadX);
+
+    const roadZ = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_WIDTH, GRID_COUNT * BLOCK_SIZE + ROAD_WIDTH), roadMat);
+    roadZ.rotation.x = -Math.PI / 2; roadZ.position.set(pos, 0.04, 0); roadZ.receiveShadow = true; scene.add(roadZ);
+
+    for (let s = -HALF_WORLD; s < HALF_WORLD; s += 14) {
+      if (Math.abs(s % BLOCK_SIZE) > 9) {
+        const d1 = new THREE.Mesh(new THREE.PlaneGeometry(4, 0.35), lineMat);
+        d1.rotation.x = -Math.PI / 2; d1.position.set(s, 0.05, pos); scene.add(d1);
+        const d2 = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 4), lineMat);
+        d2.rotation.x = -Math.PI / 2; d2.position.set(pos, 0.05, s); scene.add(d2);
+      }
+      if (s % 42 === 0) {
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.2, 6.5, 6), poleMat);
+        pole.position.set(pos + ROAD_WIDTH / 2 + 0.8, 3.25, s);
+        const bulb = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.25, 0.4), bulbMat);
+        bulb.position.set(-0.5, 3.2, 0); pole.add(bulb); scene.add(pole);
+      }
+    }
+  }
+
+  const bldgColors = [0x1e293b, 0x334155, 0x0f172a, 0x27272a, 0x1e1b4b];
+  const winMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
+  for (let bx = -GRID_COUNT / 2; bx < GRID_COUNT / 2; bx++) {
+    for (let bz = -GRID_COUNT / 2; bz < GRID_COUNT / 2; bz++) {
+      const cx = (bx + 0.5) * BLOCK_SIZE, cz = (bz + 0.5) * BLOCK_SIZE;
+      [[-13, -13], [13, -13], [-13, 13], [13, 13]].forEach(([ox, oz], idx) => {
+        const seed = Math.abs(Math.sin((bx * 13 + bz * 7 + idx) * 19.19));
+        const w = 16 + seed * 6, d = 16 + (1 - seed) * 6, h = (bx === 0 && bz === 0) ? 45 + seed * 35 : 14 + seed * 38;
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshStandardMaterial({ color: bldgColors[Math.abs(bx + bz + idx) % 5], roughness: 0.35, metalness: 0.5 }));
+        mesh.position.set(cx + ox, h / 2, cz + oz); mesh.castShadow = true; mesh.receiveShadow = true;
+        for (let st = 1; st < Math.floor(h / 6); st++) {
+          const band = new THREE.Mesh(new THREE.BoxGeometry(w + 0.15, 0.7, d + 0.15), winMat);
+          band.position.y = -h / 2 + st * 5.5; mesh.add(band);
+        }
+        scene.add(mesh);
+      });
+    }
+  }
+  LANDMARKS.forEach(lm => {
+    const ring = new THREE.Mesh(new THREE.RingGeometry(3.2, 4.2, 32), new THREE.MeshBasicMaterial({ color: lm.color, side: THREE.DoubleSide }));
+    ring.rotation.x = -Math.PI / 2; ring.position.set(lm.x, 0.08, lm.z); scene.add(ring);
+  });
+}
+buildCity();
+
+const playerRoot = new THREE.Group(), bikeTiltGroup = new THREE.Group();
+playerRoot.add(bikeTiltGroup); scene.add(playerRoot);
+let brakeLightMesh, frontWheel, rearWheel;
+
+function buildPlayerMotor() {
+  while (bikeTiltGroup.children.length > 0) bikeTiltGroup.remove(bikeTiltGroup.children[0]);
+  const spec = BIKES[state.activeBike];
+  const bodyMat = new THREE.MeshStandardMaterial({ color: spec.color, roughness: 0.25, metalness: 0.65 });
+  const darkMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.7 });
+  const chromeMat = new THREE.MeshStandardMaterial({ color: 0xe2e8f0, metalness: 0.9, roughness: 0.2 });
+
+  const wheelGeo = new THREE.CylinderGeometry(0.42, 0.42, 0.24, 16); wheelGeo.rotateZ(Math.PI / 2);
+  rearWheel = new THREE.Mesh(wheelGeo, darkMat); rearWheel.position.set(0, 0.42, 0.85); rearWheel.castShadow = true; bikeTiltGroup.add(rearWheel);
+  frontWheel = new THREE.Mesh(wheelGeo, darkMat); frontWheel.position.set(0, 0.42, -0.85); frontWheel.castShadow = true; bikeTiltGroup.add(frontWheel);
+
+  const bodyW = spec.bodyType === 'maxi' ? 0.64 : 0.48, bodyH = spec.bodyType === 'sport' ? 0.56 : 0.48;
+  const chassis = new THREE.Mesh(new THREE.BoxGeometry(bodyW, bodyH, 1.55), bodyMat);
+  chassis.position.set(0, 0.74, 0.05); chassis.castShadow = true; bikeTiltGroup.add(chassis);
+
+  const seat = new THREE.Mesh(new THREE.BoxGeometry(bodyW * 0.88, 0.16, 0.95), darkMat);
+  seat.position.set(0, 1.02, 0.28); bikeTiltGroup.add(seat);
+
+  const handlebar = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.82, 8), chromeMat);
+  handlebar.rotation.z = Math.PI / 2; handlebar.position.set(0, 1.18, -0.62); bikeTiltGroup.add(handlebar);
+
+  const headLight = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.16, 0.1), new THREE.MeshBasicMaterial({ color: 0xffffff }));
+  headLight.position.set(0, 1.02, -0.78); bikeTiltGroup.add(headLight);
+
+  brakeLightMesh = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.08), new THREE.MeshBasicMaterial({ color: 0x7f1d1d }));
+  brakeLightMesh.position.set(0, 0.92, 0.85); bikeTiltGroup.add(brakeLightMesh);
+
+  const jacketMat = new THREE.MeshStandardMaterial({ color: 0x00b14f, roughness: 0.6 });
+  const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.58, 0.32), jacketMat);
+  torso.position.set(0, 1.35, 0.12); torso.rotation.x = spec.bodyType === 'sport' ? -0.28 : -0.12; torso.castShadow = true; bikeTiltGroup.add(torso);
+
+  const helmet = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 14), jacketMat);
+  helmet.position.set(0, 1.78, 0.04); helmet.castShadow = true; bikeTiltGroup.add(helmet);
+
+  const visor = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.12, 0.18), darkMat);
+  visor.position.set(0, 1.78, -0.13); bikeTiltGroup.add(visor);
+}
+buildPlayerMotor();
+
+const pedestrians = [], pedGeo = new THREE.CylinderGeometry(0.22, 0.22, 1.55, 8);
+const pedColors = [0xf43f5e, 0x38bdf8, 0xfacc15, 0xa855f7, 0x10b981];
+for (let i = 0; i < 45; i++) {
+  const ped = new THREE.Mesh(pedGeo, new THREE.MeshStandardMaterial({ color: pedColors[i % 5] }));
+  const roadIdx = Math.floor(Math.random() * (GRID_COUNT + 1)) - GRID_COUNT / 2;
+  const alongX = Math.random() > 0.5, side = Math.random() > 0.5 ? 1 : -1;
+  const offset = roadIdx * BLOCK_SIZE + side * (ROAD_WIDTH / 2 + 1.8);
+  const posAlong = (Math.random() - 0.5) * GRID_COUNT * BLOCK_SIZE;
+  ped.position.set(alongX ? posAlong : offset, 0.78, alongX ? offset : posAlong);
+  ped.castShadow = true; scene.add(ped);
+  pedestrians.push({ mesh: ped, alongX, dir: Math.random() > 0.5 ? 1 : -1, speed: 1.4 + Math.random(), phase: Math.random() * 6.28 });
+}
+
+const trafficCars = [], carColors = [0xe2e8f0, 0xef4444, 0x3b82f6, 0xf59e0b, 0x475569, 0x10b981];
+for (let i = 0; i < 28; i++) {
+  const isBus = i % 6 === 0, w = isBus ? 2.5 : 2.0, h = isBus ? 2.9 : 1.45, l = isBus ? 7.5 : 4.2;
+  const carGroup = new THREE.Group();
+  const body = new THREE.Mesh(new THREE.BoxGeometry(w, h, l), new THREE.MeshStandardMaterial({ color: carColors[i % 6], roughness: 0.3, metalness: 0.5 }));
+  body.position.y = h / 2 + 0.3; body.castShadow = true; carGroup.add(body);
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(w * 0.85, 0.25, 0.1), new THREE.MeshBasicMaterial({ color: 0xff1e1e }));
+  tail.position.set(0, 0.9, l / 2 + 0.02); carGroup.add(tail);
+
+  const roadIdx = Math.floor(Math.random() * (GRID_COUNT + 1)) - GRID_COUNT / 2;
+  const alongX = i % 2 === 0, dir = Math.random() > 0.5 ? 1 : -1, laneOffset = dir * 3.6;
+  const posAlong = (Math.random() - 0.5) * GRID_COUNT * BLOCK_SIZE;
+  if (alongX) { carGroup.position.set(posAlong, 0, roadIdx * BLOCK_SIZE + laneOffset); carGroup.rotation.y = dir === 1 ? -Math.PI / 2 : Math.PI / 2; }
+  else { carGroup.position.set(roadIdx * BLOCK_SIZE - laneOffset, 0, posAlong); carGroup.rotation.y = dir === 1 ? Math.PI : 0; }
+  scene.add(carGroup);
+  trafficCars.push({ mesh: carGroup, alongX, dir, speed: (isBus ? 8 : 11) + Math.random() * 5 });
+}
+
+const input = { left: false, right: false, gas: false, brake: false };
+function bindTouch(id, key) {
+  const el = document.getElementById(id);
+  const start = e => { e.preventDefault(); input[key] = true; el.classList.add('active'); };
+  const end = e => { e.preventDefault(); input[key] = false; el.classList.remove('active'); };
+  el.addEventListener('touchstart', start, { passive: false }); el.addEventListener('touchend', end, { passive: false });
+  el.addEventListener('mousedown', start); el.addEventListener('mouseup', end); el.addEventListener('mouseleave', end);
+}
+bindTouch('btn-left', 'left'); bindTouch('btn-right', 'right'); bindTouch('btn-gas', 'gas'); bindTouch('btn-brake', 'brake');
+
+let speed = 0, heading = 0, leanAngle = 0;
+function updatePlayer(dt) {
+  const spec = BIKES[state.activeBike];
+  const maxMs = (spec.maxSpd + (state.engineLvl - 1) * 12) / 3.6;
+  const accelRate = spec.accel + (state.engineLvl - 1) * 3;
+  const turnRate = spec.turn + (state.handlingLvl - 1) * 0.22;
+
+  if (input.gas) speed += accelRate * dt;
+  else if (input.brake) speed -= 42 * dt;
+  else speed -= 9 * dt;
+  speed = Math.max(-6, Math.min(maxMs, speed));
+  brakeLightMesh.material.color.setHex(input.brake ? 0xff1e1e : 0x7f1d1d);
+
+  let targetLean = 0;
+  if (Math.abs(speed) > 0.6) {
+    const dirSign = speed >= 0 ? 1 : -1;
+    if (input.left) { heading += turnRate * dt * dirSign; targetLean = 0.36; }
+    if (input.right) { heading -= turnRate * dt * dirSign; targetLean = -0.36; }
+  }
+  leanAngle += (targetLean - leanAngle) * Math.min(1, dt * 10);
+  bikeTiltGroup.rotation.z = leanAngle;
+
+  playerRoot.position.x = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, playerRoot.position.x - Math.sin(heading) * speed * dt));
+  playerRoot.position.z = Math.max(-HALF_WORLD, Math.min(HALF_WORLD, playerRoot.position.z - Math.cos(heading) * speed * dt));
+  playerRoot.rotation.y = heading;
+  frontWheel.rotation.x -= speed * dt * 2.2; rearWheel.rotation.x -= speed * dt * 2.2;
+
+  sunLight.position.set(playerRoot.position.x + 80, 140, playerRoot.position.z + 60);
+  sunLight.target.position.copy(playerRoot.position);
+
+  const camDist = 6.2 + (speed / maxMs) * 1.6;
+  camera.position.x += (playerRoot.position.x + Math.sin(heading) * camDist - camera.position.x) * Math.min(1, dt * 8);
+  camera.position.z += (playerRoot.position.z + Math.cos(heading) * camDist - camera.position.z) * Math.min(1, dt * 8);
+  camera.position.y += (3.1 - camera.position.y) * Math.min(1, dt * 8);
+  camera.lookAt(playerRoot.position.x - Math.sin(heading) * 6, 1.3, playerRoot.position.z - Math.cos(heading) * 6);
+  camera.fov = 60 + (Math.max(0, speed) / maxMs) * 14;
+  camera.updateProjectionMatrix();
+  document.getElementById('ui-speed').textContent = Math.round(Math.abs(speed) * 3.6);
+}
+
+function updateNPCs(dt, elapsed) {
+  pedestrians.forEach(p => {
+    if (p.alongX) { p.mesh.position.x += p.dir * p.speed * dt; if (Math.abs(p.mesh.position.x) > HALF_WORLD) p.dir *= -1; }
+    else { p.mesh.position.z += p.dir * p.speed * dt; if (Math.abs(p.mesh.position.z) > HALF_WORLD) p.dir *= -1; }
+    p.mesh.position.y = 0.78 + Math.abs(Math.sin(elapsed * 7 + p.phase)) * 0.08;
+  });
+  trafficCars.forEach(c => {
+    if (c.alongX) { c.mesh.position.x += c.dir * c.speed * dt; if (Math.abs(c.mesh.position.x) > HALF_WORLD) c.mesh.position.x = -c.dir * HALF_WORLD; }
+    else { c.mesh.position.z += c.dir * c.speed * dt; if (Math.abs(c.mesh.position.z) > HALF_WORLD) c.mesh.position.z = -c.dir * HALF_WORLD; }
+    const dx = playerRoot.position.x - c.mesh.position.x, dz = playerRoot.position.z - c.mesh.position.z, dist = Math.hypot(dx, dz);
+    if (dist < 2.6) { speed *= -0.35; playerRoot.position.x += (dx / (dist || 1)) * 0.8; playerRoot.position.z += (dz / (dist || 1)) * 0.8; }
+  });
+}
+
+const miniCtx = document.getElementById('minimap').getContext('2d'), fullCtx = document.getElementById('fullmap-canvas').getContext('2d');
+function drawMinimap() {
+  const cx = 70, cy = 70, scale = 0.55;
+  miniCtx.clearRect(0, 0, 140, 140); miniCtx.save(); miniCtx.translate(cx, cy); miniCtx.rotate(heading);
+  miniCtx.fillStyle = '#334155';
+  for (let i = -GRID_COUNT / 2; i <= GRID_COUNT / 2; i++) {
+    const r = i * BLOCK_SIZE;
+    miniCtx.fillRect(-300, (r - playerRoot.position.z) * scale - 4, 600, 8);
+    miniCtx.fillRect((r - playerRoot.position.x) * scale - 4, -300, 8, 600);
+  }
+  LANDMARKS.forEach(lm => { miniCtx.fillStyle = lm.color; miniCtx.beginPath(); miniCtx.arc((lm.x - playerRoot.position.x) * scale, (lm.z - playerRoot.position.z) * scale, 4.5, 0, 6.28); miniCtx.fill(); });
+  miniCtx.fillStyle = '#ef4444';
+  trafficCars.forEach(c => miniCtx.fillRect((c.mesh.position.x - playerRoot.position.x) * scale - 2, (c.mesh.position.z - playerRoot.position.z) * scale - 2, 4, 4));
+  miniCtx.restore();
+  miniCtx.fillStyle = '#00e676'; miniCtx.beginPath(); miniCtx.moveTo(cx, cy - 7); miniCtx.lineTo(cx + 5, cy + 6); miniCtx.lineTo(cx, cy + 3); miniCtx.lineTo(cx - 5, cy + 6); miniCtx.fill();
+}
+
+function drawFullMap() {
+  const cx = 260, cy = 120, scale = 0.5;
+  fullCtx.fillStyle = '#090d14'; fullCtx.fillRect(0, 0, 520, 240); fullCtx.fillStyle = '#334155';
+  for (let i = -GRID_COUNT / 2; i <= GRID_COUNT / 2; i++) {
+    const p = i * BLOCK_SIZE * scale;
+    fullCtx.fillRect(cx - HALF_WORLD * scale, cy + p - 3, HALF_WORLD * 2 * scale, 6);
+    fullCtx.fillRect(cx + p - 3, cy - HALF_WORLD * scale, 6, HALF_WORLD * 2 * scale);
+  }
+  LANDMARKS.forEach(lm => {
+    const lx = cx + lm.x * scale, ly = cy + lm.z * scale;
+    fullCtx.fillStyle = lm.color; fullCtx.beginPath(); fullCtx.arc(lx, ly, 6, 0, 6.28); fullCtx.fill();
+    fullCtx.fillStyle = '#fff'; fullCtx.font = '11px sans-serif'; fullCtx.fillText(lm.name, lx + 9, ly + 4);
+  });
+  fullCtx.fillStyle = '#ef4444';
+  trafficCars.forEach(c => fullCtx.fillRect(cx + c.mesh.position.x * scale - 2, cy + c.mesh.position.z * scale - 2, 4, 4));
+  fullCtx.fillStyle = '#00e676'; fullCtx.beginPath(); fullCtx.arc(cx + playerRoot.position.x * scale, cy + playerRoot.position.z * scale, 6, 0, 6.28); fullCtx.fill();
+}
+
+function refreshUI() {
+  document.getElementById('ui-money').textContent = 'Rp ' + state.money.toLocaleString('id-ID');
+  document.getElementById('ui-bike').textContent = BIKES[state.activeBike].name;
+  const list = document.getElementById('bike-list'); list.innerHTML = '';
+  BIKES.forEach(b => {
+    const owned = state.ownedBikes.includes(b.id), equipped = state.activeBike === b.id;
+    const card = document.createElement('div');
+    card.className = 'bike-card' + (owned ? ' owned' : '') + (equipped ? ' equipped' : '');
+    card.innerHTML = `<div class="bike-name">${b.name}</div><div class="bike-spec">Top: ${b.maxSpd} km/j</div><button class="btn-hud" onclick="selectOrBuyBike(${b.id})">${equipped ? 'DIPAKAI' : (owned ? 'PAKAI' : 'Rp ' + (b.price / 1000) + 'K')}</button>`;
+    list.appendChild(card);
+  });
+  document.getElementById('lvl-engine').textContent = `Level ${state.engineLvl} / 5`;
+  document.getElementById('lvl-handling').textContent = `Level ${state.handlingLvl} / 5`;
+  document.getElementById('btn-upg-engine').textContent = state.engineLvl >= 5 ? 'MAX' : `Rp ${(state.engineLvl * 25000).toLocaleString('id-ID')}`;
+  document.getElementById('btn-upg-handling').textContent = state.handlingLvl >= 5 ? 'MAX' : `Rp ${(state.handlingLvl * 20000).toLocaleString('id-ID')}`;
+}
+function selectOrBuyBike(id) {
+  const b = BIKES[id];
+  if (state.ownedBikes.includes(id)) { state.activeBike = id; buildPlayerMotor(); saveState(); refreshUI(); }
+  else if (state.money >= b.price) { state.money -= b.price; state.ownedBikes.push(id); state.activeBike = id; buildPlayerMotor(); saveState(); refreshUI(); }
+  else alert('Saldo belum cukup!');
+}
+function upgradePart(type) {
+  if (type === 'engine' && state.engineLvl < 5 && state.money >= state.engineLvl * 25000) { state.money -= state.engineLvl * 25000; state.engineLvl++; saveState(); refreshUI(); }
+  if (type === 'handling' && state.handlingLvl < 5 && state.money >= state.handlingLvl * 20000) { state.money -= state.handlingLvl * 20000; state.handlingLvl++; saveState(); refreshUI(); }
+}
+function openModal(id) { refreshUI(); if (id === 'map-modal') drawFullMap(); document.getElementById(id).classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+let lastTime = performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt = Math.min(0.05, (now - lastTime) / 1000); lastTime = now;
+  updatePlayer(dt); updateNPCs(dt, now / 1000); drawMinimap(); renderer.render(scene, camera);
+}
+window.addEventListener('resize', () => { camera.aspect = window.innerWidth / window.innerHeight; camera.updateProjectionMatrix(); renderer.setSize(window.innerWidth, window.innerHeight); });
+refreshUI(); requestAnimationFrame(animate);
+</script>
+</body>
+</html>
