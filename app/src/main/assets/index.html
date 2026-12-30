@@ -3,39 +3,39 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Ngojol 3D Open World</title>
+<title>Ngojol 3D</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
-  html, body { width: 100%; height: 100%; overflow: hidden; background: #050508; font-family: sans-serif; color: #fff; }
-  canvas#game { display: block; width: 100%; height: 100%; }
+  html, body { position: fixed; inset: 0; width: 100vw; height: 100vh; overflow: hidden; background: #1a1625; font-family: sans-serif; color: #fff; }
+  canvas#game { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
   .hud-top { position: fixed; top: 12px; left: 14px; right: 14px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; }
-  .stats-box { background: rgba(10,12,18,0.85); border: 1px solid rgba(0,230,118,0.4); border-radius: 12px; padding: 8px 14px; display: flex; gap: 14px; align-items: center; pointer-events: auto; }
+  .stats-box { background: rgba(10,12,18,0.85); border: 1px solid #00e676; border-radius: 12px; padding: 8px 14px; display: flex; gap: 14px; align-items: center; pointer-events: auto; }
   .stat-item { display: flex; flex-direction: column; }
-  .stat-label { font-size: 10px; color: #9aa4b2; text-transform: uppercase; }
+  .stat-label { font-size: 10px; color: #9aa4b2; }
   .stat-val { font-size: 15px; font-weight: 800; color: #00e676; }
   .stat-val.motor { color: #38bdf8; }
   .btn-hud { background: #00c853; color: #fff; border: none; border-radius: 8px; padding: 7px 12px; font-weight: 700; font-size: 12px; }
-  .minimap-wrap { pointer-events: auto; position: relative; width: 122px; height: 122px; border-radius: 50%; border: 3px solid #00e676; background: #0b0f17; overflow: hidden; }
+  .minimap-wrap { pointer-events: auto; position: relative; width: 116px; height: 116px; border-radius: 50%; border: 3px solid #00e676; background: #0b0f17; overflow: hidden; }
   #minimap { width: 100%; height: 100%; display: block; }
-  .map-tag { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); font-size: 9px; background: rgba(0,0,0,0.75); padding: 1px 6px; border-radius: 6px; }
-  .speedo { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: rgba(8,10,15,0.85); border: 1px solid rgba(255,255,255,0.15); border-radius: 14px; padding: 6px 18px; text-align: center; pointer-events: none; z-index: 10; }
+  .map-tag { position: absolute; bottom: 4px; left: 50%; transform: translateX(-50%); font-size: 9px; background: rgba(0,0,0,0.8); padding: 1px 6px; border-radius: 6px; }
+  .speedo { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); background: rgba(8,10,15,0.85); border: 1px solid rgba(255,255,255,0.2); border-radius: 14px; padding: 6px 18px; text-align: center; pointer-events: none; z-index: 10; }
   .speed-num { font-size: 24px; font-weight: 900; line-height: 1; }
   .speed-unit { font-size: 10px; color: #00e676; font-weight: 700; }
-  .controls-left, .controls-right { position: fixed; bottom: 18px; display: flex; gap: 12px; z-index: 15; }
-  .controls-left { left: 18px; }
-  .controls-right { right: 18px; }
-  .ctrl-btn { width: 66px; height: 66px; border-radius: 18px; background: rgba(15,20,30,0.75); border: 2px solid rgba(255,255,255,0.25); color: #fff; font-size: 20px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
+  .controls-left, .controls-right { position: fixed; bottom: 16px; display: flex; gap: 12px; z-index: 15; }
+  .controls-left { left: 16px; }
+  .controls-right { right: 16px; }
+  .ctrl-btn { width: 66px; height: 66px; border-radius: 18px; background: rgba(15,20,30,0.78); border: 2px solid rgba(255,255,255,0.3); color: #fff; font-size: 20px; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; touch-action: none; }
   .ctrl-btn span { font-size: 10px; margin-top: 2px; }
-  .ctrl-btn.active { background: rgba(0,230,118,0.35); border-color: #00e676; }
-  .ctrl-btn.brake.active { background: rgba(239,68,68,0.4); border-color: #ef4444; }
-  .ctrl-btn.gas { height: 80px; border-color: rgba(0,230,118,0.5); }
+  .ctrl-btn.active { background: rgba(0,230,118,0.4); border-color: #00e676; }
+  .ctrl-btn.brake.active { background: rgba(239,68,68,0.45); border-color: #ef4444; }
+  .ctrl-btn.gas { height: 80px; border-color: #00e676; }
   .modal { display: none; position: fixed; inset: 0; background: rgba(4,6,10,0.92); z-index: 30; align-items: center; justify-content: center; padding: 16px; }
   .modal.open { display: flex; }
-  .modal-card { background: #0f141f; border: 1px solid #1e293b; border-radius: 16px; width: 100%; max-width: 540px; max-height: 90vh; overflow-y: auto; padding: 16px; }
+  .modal-card { background: #0f141f; border: 1px solid #1e293b; border-radius: 16px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; padding: 16px; }
   .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
   .modal-title { font-size: 17px; font-weight: 800; color: #00e676; }
   .close-btn { background: #ef4444; border: none; color: #fff; border-radius: 8px; padding: 5px 11px; font-weight: 700; }
-  #fullmap-canvas { width: 100%; height: 240px; background: #090d14; border-radius: 12px; border: 1px solid #334155; display: block; }
+  #fullmap-canvas { width: 100%; height: 220px; background: #090d14; border-radius: 12px; border: 1px solid #334155; display: block; }
   .legend { display: flex; gap: 12px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; color: #cbd5e1; }
   .dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; margin-right: 4px; }
   .garage-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
@@ -45,14 +45,16 @@
   .bike-name { font-size: 12px; font-weight: 800; margin-bottom: 4px; }
   .bike-spec { font-size: 10px; color: #94a3b8; margin-bottom: 8px; }
   .upg-row { display: flex; justify-content: space-between; align-items: center; background: #161e2e; padding: 8px 12px; border-radius: 10px; margin-bottom: 6px; font-size: 12px; }
+  #err-box { display: none; position: fixed; bottom: 90px; left: 16px; right: 16px; background: #7f1d1d; color: #fff; padding: 8px; font-size: 11px; border-radius: 8px; z-index: 99; }
 </style>
 </head>
 <body>
+<div id="err-box"></div>
 <canvas id="game"></canvas>
 <div class="hud-top">
   <div class="stats-box">
-    <div class="stat-item"><span class="stat-label">Saldo Ojol</span><span class="stat-val" id="ui-money">Rp 50.000</span></div>
-    <div class="stat-item"><span class="stat-label">Motor Aktif</span><span class="stat-val motor" id="ui-bike">Matic Standar</span></div>
+    <div class="stat-item"><span class="stat-label">SALDO OJOL</span><span class="stat-val" id="ui-money">Rp 50.000</span></div>
+    <div class="stat-item"><span class="stat-label">MOTOR AKTIF</span><span class="stat-val motor" id="ui-bike">Matic Standar</span></div>
     <button class="btn-hud" onclick="openModal('garage-modal')">GARASI 3D</button>
   </div>
   <div class="minimap-wrap" onclick="openModal('map-modal')"><canvas id="minimap" width="140" height="140"></canvas><div class="map-tag">PETA</div></div>
@@ -64,7 +66,7 @@
 <div class="modal" id="map-modal">
   <div class="modal-card">
     <div class="modal-head"><span class="modal-title">Peta Kota Open World</span><button class="close-btn" onclick="closeModal('map-modal')">TUTUP</button></div>
-    <canvas id="fullmap-canvas" width="520" height="240"></canvas>
+    <canvas id="fullmap-canvas" width="520" height="220"></canvas>
     <div class="legend">
       <span><i class="dot" style="background:#00e676"></i>Kamu</span>
       <span><i class="dot" style="background:#38bdf8"></i>Dealer & Bengkel</span>
@@ -83,6 +85,13 @@
   </div>
 </div>
 
+<script>
+window.onerror = function(msg, src, line) {
+  const b = document.getElementById('err-box');
+  b.style.display = 'block';
+  b.textContent = 'Error: ' + msg + ' (baris ' + line + ')';
+};
+</script>
 <script src="js/three.min.js"></script>
 <script>
 const BIKES = [
@@ -101,19 +110,17 @@ const LANDMARKS = [
 ];
 
 const canvas = document.getElementById('game');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
 
 const scene = new THREE.Scene();
-scene.background = new THREE.Color(0x1a1625);
-scene.fog = new THREE.FogExp2(0x1a1625, 0.0042);
+scene.background = new THREE.Color(0x1f1a30);
+scene.fog = new THREE.FogExp2(0x1f1a30, 0.004);
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 360);
 
-scene.add(new THREE.HemisphereLight(0xffb482, 0x1e293b, 0.9));
+scene.add(new THREE.HemisphereLight(0xffb482, 0x28354d, 1.1));
 const sunLight = new THREE.DirectionalLight(0xff9e5e, 1.8);
 sunLight.position.set(120, 160, 90);
 sunLight.castShadow = true;
@@ -122,13 +129,14 @@ const d = 140;
 sunLight.shadow.camera.left = -d; sunLight.shadow.camera.right = d;
 sunLight.shadow.camera.top = d; sunLight.shadow.camera.bottom = -d;
 scene.add(sunLight); scene.add(sunLight.target);
+
 function buildCity() {
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(900, 900), new THREE.MeshStandardMaterial({ color: 0x262b36, roughness: 0.9 }));
   ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-  const roadMat = new THREE.MeshStandardMaterial({ color: 0x14171f, roughness: 0.45, metalness: 0.15 });
+  const roadMat = new THREE.MeshStandardMaterial({ color: 0x14171f, roughness: 0.45 });
   const lineMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-  const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569, metalness: 0.7 });
+  const poleMat = new THREE.MeshStandardMaterial({ color: 0x475569 });
   const bulbMat = new THREE.MeshBasicMaterial({ color: 0xffedd5 });
 
   for (let i = -GRID_COUNT / 2; i <= GRID_COUNT / 2; i++) {
@@ -336,8 +344,8 @@ function drawMinimap() {
 }
 
 function drawFullMap() {
-  const cx = 260, cy = 120, scale = 0.5;
-  fullCtx.fillStyle = '#090d14'; fullCtx.fillRect(0, 0, 520, 240); fullCtx.fillStyle = '#334155';
+  const cx = 260, cy = 110, scale = 0.48;
+  fullCtx.fillStyle = '#090d14'; fullCtx.fillRect(0, 0, 520, 220); fullCtx.fillStyle = '#334155';
   for (let i = -GRID_COUNT / 2; i <= GRID_COUNT / 2; i++) {
     const p = i * BLOCK_SIZE * scale;
     fullCtx.fillRect(cx - HALF_WORLD * scale, cy + p - 3, HALF_WORLD * 2 * scale, 6);

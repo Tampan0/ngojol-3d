@@ -3,6 +3,12 @@
     package="com.tampan.ngojol3d">
 
     <uses-sdk android:minSdkVersion="24" android:targetSdkVersion="33" />
+    <supports-screens
+        android:smallScreens="true"
+        android:normalScreens="true"
+        android:largeScreens="true"
+        android:xlargeScreens="true"
+        android:anyDensity="true" />
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
